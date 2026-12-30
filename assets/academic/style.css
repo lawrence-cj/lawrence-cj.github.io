@@ -25,7 +25,7 @@ button,input,select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible,a:focus-visible,summary:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
 strong { font-weight: 700; }
-.distinction { color: #b91c1c; font-weight: 700; }
+.distinction, .presentation, .paper-award { color: #b91c1c; font-weight: 600; }
 p { margin: 0 0 13px; }
 .page { max-width: 840px; margin: 0 auto; padding: 20px 20px 56px; }
 
@@ -244,8 +244,8 @@ h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
   color: var(--muted);
 }
 .paper-venue em { font-style: italic; font-weight: 400; color: #2c3138; text-wrap: balance; }
-.presentation { font-size: 12.5px; font-weight: 400; white-space: nowrap; color: #a5322e; }
-.paper-award { order: 1; flex-basis: 100%; color: #a5322e; font-size: 12.5px; text-wrap: pretty; }
+.presentation { font-size: 12.5px; white-space: nowrap; }
+.paper-award { order: 1; flex-basis: 100%; font-size: 12.5px; text-wrap: pretty; }
 .author-note { font-size: 12.5px; }
 .paper .paper-links { margin-top: 4px; font-size: 13px; gap: 2px 6px; }
 .paper-summary { margin: 7px 0 0; font-size: 13.8px; line-height: 1.54; color: #24292f; text-wrap: pretty; }
