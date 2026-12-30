@@ -16,9 +16,30 @@
     year: Number(card.dataset.year),
     citations: card.dataset.citations ? Number(card.dataset.citations) : null,
     tags: card.dataset.tags.split(' '),
-    text: [...card.querySelectorAll('h3, .paper-authors, .paper-venue, .paper-summary')]
+    text: [...card.querySelectorAll('h3, .paper-authors, .paper-venue > *, .paper-summary')]
       .map(element => element.textContent).join(' ').toLowerCase().replace(/\s+/g, ' ')
   }));
+
+  // Index the complete author list before adding the disclosure control.
+  for (const {card} of papers) {
+    const rest = card.querySelector('.author-rest');
+    if (!rest) continue;
+    rest.id = 'authors-' + card.dataset.scholar;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'author-toggle';
+    toggle.setAttribute('aria-controls', rest.id);
+    function showAuthors(expanded) {
+      rest.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.textContent = expanded ? 'Show less' : '…';
+      toggle.title = expanded ? 'Show first five authors' : 'Show all authors';
+      toggle.setAttribute('aria-label', toggle.title);
+    }
+    showAuthors(false);
+    toggle.addEventListener('click', () => showAuthors(rest.hidden));
+    rest.after(toggle);
+  }
 
   const numbers = new Intl.NumberFormat('en-US');
   function citationLabel(count) {
@@ -40,10 +61,7 @@
       link.title = exact + ' on Google Scholar';
       link.setAttribute('aria-label', link.title);
     }
-    const venue = card.querySelector('.paper-venue');
-    const details = document.createElement('span');
-    details.append(...venue.childNodes);
-    venue.append(details, link);
+    card.querySelector('.paper-venue').append(link);
   }
 
   function matchesTopic(paper, filter) {
