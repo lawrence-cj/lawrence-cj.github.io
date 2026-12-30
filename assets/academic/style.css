@@ -42,8 +42,12 @@ p { margin: 0 0 13px; }
   color: #111;
 }
 .bio p { margin: 0 0 12px; }
-@media (min-width: 801px) {
-  .bio .advisor { white-space: nowrap; }
+.bio p:first-of-type { text-wrap: balance; }
+@container (min-width: 16em) {
+  .bio p:first-of-type a { white-space: nowrap; }
+}
+@media (min-width: 681px) {
+  .bio p:first-of-type { letter-spacing: -.01em; }
 }
 .portrait { flex: 0 0 220px; }
 .portrait-frame {
