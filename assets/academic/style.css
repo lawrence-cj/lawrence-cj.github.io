@@ -296,22 +296,23 @@ h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
 .editorial-row .meta { font-size: 14px; }
 .editorial-row .paper-links a+a::before { content: '/'; color: #b2bac3; display: inline-block; margin-right: 8px; }
 .honors-list,.experience-list { list-style: none; padding: 0; margin: 0; }
-.dated-row { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 20px; padding: 6px 0; font-size: 15px; }
-.date { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.dated-row { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 20px; align-items: baseline; margin-bottom: 5px; font-size: 15px; }
+.date { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .dated-row small { font-size: 14px; color: var(--muted); }
 .experience-row {
   display: grid;
   grid-template-columns: 140px minmax(0,1fr) auto;
   grid-template-areas: "logo title period" "logo details details";
   column-gap: 22px;
-  padding: 16px 0;
+  padding: 10px 0;
   border-bottom: 1px solid #eef0f3;
 }
 .experience-row > img { grid-area: logo; width: 100%; height: 68px; object-fit: contain; align-self: center; }
-.experience-row > h3 { grid-area: title; }
+.experience-row > h3 { grid-area: title; font-size: 15px; font-weight: 400; margin-bottom: 2px; }
+.experience-row > h3 a { font-weight: 700; }
 .experience-row > div { grid-area: details; }
 .experience-row:last-child { border: 0; }
-.experience-row>span { grid-area: period; font-size: 14px; white-space: nowrap; text-align: right; }
+.experience-row>span { grid-area: period; font-size: 13px; white-space: nowrap; text-align: right; }
 .experience-row p { font-size: 14.5px; margin: 2px 0; }
 .experience-row em { font-style: normal; }
 .service-list { font-size: 15px; padding-left: 18px; }
@@ -400,7 +401,7 @@ footer {
   section { margin-top: 28px; }
   h2 { font-size: 23px; }
   .news-list li { grid-template-columns: 58px minmax(0,1fr); column-gap: 10px; margin-bottom: 7px; }
-  .news-list time { font-size: 12.5px; line-height: 1.6; }
+  .news-list time, .date, .experience-row>span { font-size: 12.5px; }
   .news-more { margin-left: 0; }
   .news-more .news-list { margin-left: 0; }
   .filters { gap: 6px; }
@@ -417,7 +418,7 @@ footer {
   .editorial-row>img { margin-top: 4px; }
   .editorial-row p { font-size: 14px; }
   .editorial-row h3 { font-size: 15px; }
-  .dated-row { grid-template-columns: 40px minmax(0,1fr); gap: 13px; font-size: 14.5px; padding: 8px 0; }
+  .dated-row { grid-template-columns: 40px minmax(0,1fr); gap: 13px; font-size: 14.5px; margin-bottom: 7px; }
   footer { display: block; font-size: 12px; }
   footer>* { display: block; margin: 5px 0; }
 }
