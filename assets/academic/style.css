@@ -27,7 +27,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible { outline: 2px solid 
 strong { font-weight: 700; }
 .distinction, .presentation, .paper-award { color: #b91c1c; font-weight: 600; }
 p { margin: 0 0 13px; }
-.page { max-width: 840px; margin: 0 auto; padding: 20px 20px 56px; }
+.page { max-width: 816px; margin: 0 auto; padding: 20px 20px 56px; }
 
 /* Biography and contact links share one column at every width. */
 .hero { display: flex; align-items: center; gap: 32px; padding: 12px 4px 24px; border-bottom: 1px solid var(--line); }
@@ -42,6 +42,9 @@ p { margin: 0 0 13px; }
   color: #111;
 }
 .bio p { margin: 0 0 12px; }
+@media (min-width: 801px) {
+  .bio .advisor { white-space: nowrap; }
+}
 .portrait { flex: 0 0 220px; }
 .portrait-frame {
   width: 215px;
