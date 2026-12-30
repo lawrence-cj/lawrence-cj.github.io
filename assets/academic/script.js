@@ -30,15 +30,18 @@
     toggle.className = 'author-toggle';
     toggle.setAttribute('aria-controls', rest.id);
     function showAuthors(expanded) {
+      const focused = document.activeElement === toggle;
       rest.hidden = !expanded;
       toggle.setAttribute('aria-expanded', String(expanded));
       toggle.textContent = expanded ? 'Show less' : '…';
-      toggle.title = expanded ? 'Show first five authors' : 'Show all authors';
+      toggle.title = expanded ? 'Collapse author list' : 'Show all authors';
       toggle.setAttribute('aria-label', toggle.title);
+      if (expanded) rest.parentElement.append(toggle);
+      else rest.after(toggle);
+      if (focused) toggle.focus({preventScroll: true});
     }
     showAuthors(false);
     toggle.addEventListener('click', () => showAuthors(rest.hidden));
-    rest.after(toggle);
   }
 
   const numbers = new Intl.NumberFormat('en-US');

@@ -215,8 +215,11 @@ h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
 }
 .paper:hover .paper-visual { border-color: #9aa4b2; }
 .paper-media { width: 100%; height: 100%; object-fit: contain; display: block; }
+.paper-motion { aspect-ratio: auto; border: 0; background: transparent; }
+.paper-motion .paper-media { height: auto; }
 .paper h3 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; text-wrap: pretty; }
-.paper-authors { margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: #333840; }
+.paper-authors { margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: #333840; text-wrap: balance; }
+.paper-authors :is(a, strong, .author-name) { white-space: nowrap; }
 .paper-authors a { color: inherit; }
 .paper-authors a:hover { color: var(--link); }
 .paper-authors strong { color: #111; }
@@ -228,6 +231,7 @@ h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
   font-weight: 700;
   line-height: 1;
 }
+.author-toggle[aria-expanded="false"] { padding: 0 1px; }
 .author-toggle[aria-expanded="true"] { font-size: 12px; font-weight: 400; }
 .author-toggle:hover { color: var(--hover); }
 .paper-venue {
