@@ -279,6 +279,7 @@ h3 { font-size: 16px; line-height: 1.4; margin: 0 0 4px; font-weight: 700; }
 .project-list h3 { grid-column: 1; grid-row: 1/3; font-weight: 700; }
 .project-list p { grid-column: 2; margin: 0 0 5px; font-size: 15px; }
 .project-list .paper-links { grid-column: 2; }
+.project-list .repo-groups { gap: 6px 24px; }
 
 /* Blog, talks and experience */
 .editorial-row {
