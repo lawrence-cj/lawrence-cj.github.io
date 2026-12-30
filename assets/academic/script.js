@@ -1,63 +1,138 @@
 (() => {
   'use strict';
+
   const list = document.getElementById('papers');
-  const cards = [...list.querySelectorAll('.paper')];
   const buttons = [...document.querySelectorAll('.filter')];
   const search = document.getElementById('paper-search');
   const sort = document.getElementById('paper-sort');
+  const results = document.getElementById('results-count');
+  const empty = document.getElementById('empty-state');
   let topic = 'all';
-  buttons.forEach(button => {
-    const count = cards.filter(card => button.dataset.filter === 'all' || card.dataset.tags.split(' ').includes(button.dataset.filter)).length;
-    button.querySelector('span').textContent = count;
+
+  // Keep the original order and index the displayed text once.
+  const papers = [...list.querySelectorAll('.paper')].map(card => ({
+    card,
+    year: Number(card.dataset.year),
+    tags: card.dataset.tags.split(' '),
+    text: [...card.querySelectorAll('h3, .paper-authors, .paper-venue')]
+      .map(element => element.textContent).join(' ').toLowerCase().replace(/\s+/g, ' ')
+  }));
+
+  function matchesTopic(paper, filter) {
+    return filter === 'all' || paper.tags.includes(filter);
+  }
+
+  function filterPapers() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const paper of papers) {
+      const visible = matchesTopic(paper, topic) && words.every(word => paper.text.includes(word));
+      paper.card.hidden = !visible;
+      if (visible) shown++;
+      else paper.card.querySelector('video')?.pause();
+    }
+    results.textContent = 'Showing ' + shown + ' of ' + papers.length + ' papers';
+    empty.hidden = shown !== 0;
+  }
+
+  function sortPapers() {
+    const ordered = [...papers];
+    if (sort.value !== 'selected') {
+      const direction = sort.value === 'newest' ? -1 : 1;
+      ordered.sort((a, b) => direction * (a.year - b.year));
+    }
+    list.replaceChildren(...ordered.map(paper => paper.card));
+  }
+
+  for (const button of buttons) {
+    button.querySelector('span').textContent =
+      papers.filter(paper => matchesTopic(paper, button.dataset.filter)).length;
     button.addEventListener('click', () => {
       topic = button.dataset.filter;
-      buttons.forEach(item => { const active = item === button; item.classList.toggle('active', active); item.setAttribute('aria-pressed', active); });
-      render();
+      for (const item of buttons) {
+        item.classList.toggle('active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      }
+      filterPapers();
     });
-  });
-  function render() {
-    const query = search.value.trim().toLowerCase();
-    let shown = 0;
-    const sorted = [...cards].sort((a,b) => sort.value === 'selected' ? Number(a.dataset.index)-Number(b.dataset.index) : (sort.value === 'newest' ? -1 : 1) * (Number(a.dataset.year)-Number(b.dataset.year)) || Number(a.dataset.index)-Number(b.dataset.index));
-    sorted.forEach(card => {
-      const visible = (topic === 'all' || card.dataset.tags.split(' ').includes(topic)) && (!query || query.split(/\s+/).every(word => card.dataset.search.includes(word)));
-      card.hidden = !visible;
-      if(visible) shown++;
-      else card.querySelector('video')?.pause();
-      list.appendChild(card);
-    });
-    document.getElementById('results-count').textContent = `Showing ${shown} of ${cards.length} papers`;
-    document.getElementById('empty-state').hidden = shown !== 0;
   }
-  search.addEventListener('input', render);
-  sort.addEventListener('change', render);
-  document.getElementById('reset-search').addEventListener('click', () => { search.value = ''; sort.value = 'selected'; buttons[0].click(); search.focus(); });
-  render();
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const observer = new IntersectionObserver(entries => entries.forEach(({ target, isIntersecting }) => {
-    if (isIntersecting && !target.closest('.paper').hidden && !reduced) {
-      if (!target.src) target.src = target.dataset.src;
-      target.play().catch(() => {});
-    } else target.pause();
-  }), { rootMargin: '100px 0px', threshold: 0.05 });
-  document.querySelectorAll('video[data-src]').forEach(video => observer.observe(video));
-  const emailButton = document.getElementById('email-button');
+  search.addEventListener('input', filterPapers);
+  sort.addEventListener('change', sortPapers);
+  document.getElementById('reset-search').addEventListener('click', () => {
+    search.value = '';
+    sort.value = 'selected';
+    sortPapers();
+    buttons[0].click();
+    search.focus();
+  });
+  filterPapers();
+})();
+
+(() => {
+  const trigger = document.getElementById('email-button');
   const popover = document.getElementById('email-popover');
-  const close = () => { popover.hidden = true; emailButton.setAttribute('aria-expanded', 'false'); };
-  emailButton.addEventListener('click', () => { popover.hidden = !popover.hidden; emailButton.setAttribute('aria-expanded', String(!popover.hidden)); });
-  document.getElementById('email-close').addEventListener('click', () => { close(); emailButton.focus(); });
-  document.addEventListener('click', event => { if(!event.target.closest('.email-wrap')) close(); });
-  document.addEventListener('keydown', event => { if(event.key === 'Escape') close(); });
+  function setOpen(open) {
+    popover.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+  }
+  function dismiss() {
+    setOpen(false);
+    trigger.focus();
+  }
+  trigger.addEventListener('click', () => setOpen(popover.hidden));
+  document.getElementById('email-close').addEventListener('click', dismiss);
+  document.addEventListener('click', event => {
+    if (!popover.hidden && !event.target.closest('.email-wrap')) setOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !popover.hidden) dismiss();
+  });
+})();
+
+(() => {
+  if (!('IntersectionObserver' in window)) return;
+  const previews = document.querySelectorAll('video[data-src]');
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const observer = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (isIntersecting && !motion.matches && !target.closest('.paper').hidden) {
+        if (!target.src) target.src = target.dataset.src;
+        target.play().catch(() => {});
+      } else {
+        target.pause();
+      }
+    }
+  }, {rootMargin: '100px 0px'});
+
+  function updatePreviews() {
+    observer.disconnect();
+    for (const video of previews) {
+      if (motion.matches) video.pause();
+      else observer.observe(video);
+    }
+  }
+  updatePreviews();
+  motion.addEventListener?.('change', updatePreviews);
 })();
 
 // One public request per repository, shared by all of its badges.
 (() => {
-  const badges = [...document.querySelectorAll('.repo-stars[data-repo]')];
-  const repositories = [...new Set(badges.map(b => b.dataset.repo.toLowerCase()))];
+  const repositories = new Map();
+  for (const badge of document.querySelectorAll('.repo-stars[data-repo]')) {
+    const repo = badge.dataset.repo.toLowerCase();
+    if (!repositories.has(repo)) repositories.set(repo, []);
+    repositories.get(repo).push(badge);
+  }
   const formatter = new Intl.NumberFormat('en-US');
-  repositories.forEach(repo => {
+  repositories.forEach((badges, repo) => {
     const key = 'junsong-repo-stars:' + repo;
-    const display = count => badges.filter(b => b.dataset.repo.toLowerCase() === repo).forEach(b => { b.querySelector('.star-count').textContent = formatter.format(count); });
+    function display(count) {
+      const label = formatter.format(count);
+      for (const badge of badges) {
+        badge.querySelector('.star-count').textContent = label;
+        badge.setAttribute('aria-label', label + ' GitHub stars for ' + badge.dataset.repo);
+      }
+    }
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem(key)); } catch (_) {}
     if (cached && Number.isInteger(cached.count)) {
