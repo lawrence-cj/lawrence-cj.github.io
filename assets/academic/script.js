@@ -5,6 +5,7 @@
   const buttons = [...document.querySelectorAll('.filter')];
   const search = document.getElementById('paper-search');
   const sort = document.getElementById('paper-sort');
+  const source = document.getElementById('citation-source');
   const results = document.getElementById('results-count');
   const empty = document.getElementById('empty-state');
   let topic = 'all';
@@ -13,10 +14,37 @@
   const papers = [...list.querySelectorAll('.paper')].map(card => ({
     card,
     year: Number(card.dataset.year),
+    citations: card.dataset.citations ? Number(card.dataset.citations) : null,
     tags: card.dataset.tags.split(' '),
-    text: [...card.querySelectorAll('h3, .paper-authors, .paper-venue')]
+    text: [...card.querySelectorAll('h3, .paper-authors, .paper-venue, .paper-summary')]
       .map(element => element.textContent).join(' ').toLowerCase().replace(/\s+/g, ' ')
   }));
+
+  const numbers = new Intl.NumberFormat('en-US');
+  function citationLabel(count) {
+    if (count === null) return 'Citations not listed';
+    if (count < 100) return count + (count === 1 ? ' citation' : ' citations');
+    const step = count >= 10000 ? 1000 : 100;
+    return numbers.format(Math.floor(count / step) * step) + '+ citations';
+  }
+
+  for (const {card, citations} of papers) {
+    const id = card.dataset.scholar;
+    if (!id) continue;
+    const link = document.createElement('a');
+    link.className = 'citation-count';
+    link.href = 'https://scholar.google.com/citations?view_op=view_citation&user=p4zxPP8AAAAJ&citation_for_view=p4zxPP8AAAAJ:' + id;
+    link.textContent = citationLabel(citations);
+    if (citations !== null) {
+      const exact = numbers.format(citations) + (citations === 1 ? ' citation' : ' citations');
+      link.title = exact + ' on Google Scholar';
+      link.setAttribute('aria-label', link.title);
+    }
+    const venue = card.querySelector('.paper-venue');
+    const details = document.createElement('span');
+    details.append(...venue.childNodes);
+    venue.append(details, link);
+  }
 
   function matchesTopic(paper, filter) {
     return filter === 'all' || paper.tags.includes(filter);
@@ -35,29 +63,64 @@
     empty.hidden = shown !== 0;
   }
 
+  let appliedSort = 'selected';
   function sortPapers() {
+    if (sort.value === appliedSort) return;
+    appliedSort = sort.value;
     const ordered = [...papers];
-    if (sort.value !== 'selected') {
+    const byCitations = sort.value === 'citations';
+    source.hidden = !byCitations;
+    list.classList.toggle('by-citations', byCitations);
+    if (byCitations) {
+      // Stable sort preserves the original order for ties. Unknown counts come last.
+      ordered.sort((a, b) => (b.citations ?? -1) - (a.citations ?? -1));
+    } else if (sort.value !== 'selected') {
       const direction = sort.value === 'newest' ? -1 : 1;
       ordered.sort((a, b) => direction * (a.year - b.year));
     }
     list.replaceChildren(...ordered.map(paper => paper.card));
   }
 
+  // Keep this view on the current history entry, without changing fresh visits.
+  function rememberView() {
+    const paperView = { topic, search: search.value, sort: sort.value };
+    history.replaceState({ ...history.state, paperView }, '');
+  }
+
+  function selectTopic(button) {
+    topic = button.dataset.filter;
+    for (const item of buttons) {
+      item.classList.toggle('active', item === button);
+      item.setAttribute('aria-pressed', String(item === button));
+    }
+    filterPapers();
+  }
+
   for (const button of buttons) {
     button.querySelector('span').textContent =
       papers.filter(paper => matchesTopic(paper, button.dataset.filter)).length;
     button.addEventListener('click', () => {
-      topic = button.dataset.filter;
-      for (const item of buttons) {
-        item.classList.toggle('active', item === button);
-        item.setAttribute('aria-pressed', String(item === button));
-      }
-      filterPapers();
+      selectTopic(button);
+      rememberView();
     });
   }
   search.addEventListener('input', filterPapers);
-  sort.addEventListener('change', sortPapers);
+  search.addEventListener('change', rememberView);
+  sort.addEventListener('change', () => {
+    sortPapers();
+    rememberView();
+  });
+  // Browsers can restore form controls after scripts run, without firing change.
+  function restoreView() {
+    const saved = history.state?.paperView;
+    if (saved) {
+      sort.value = saved.sort;
+      search.value = saved.search;
+    }
+    sortPapers();
+    selectTopic(buttons.find(button => button.dataset.filter === (saved?.topic ?? topic)) || buttons[0]);
+  }
+  window.addEventListener('pageshow', restoreView);
   document.getElementById('reset-search').addEventListener('click', () => {
     search.value = '';
     sort.value = 'selected';
@@ -65,7 +128,7 @@
     buttons[0].click();
     search.focus();
   });
-  filterPapers();
+  restoreView();
 })();
 
 (() => {
@@ -160,3 +223,38 @@ document.querySelectorAll('.industry-load').forEach(button => {
     frame.focus();
   });
 });
+
+// Track the visible section and reserve space for the sticky navigation.
+(() => {
+  const nav = document.querySelector('.top-nav');
+  const items = [...nav.querySelectorAll('a')].map(link => ({
+    link, section: document.getElementById(link.hash.slice(1))
+  }));
+  let current;
+  function update() {
+    const edge = nav.getBoundingClientRect().bottom;
+    let next;
+    for (const {link, section} of items) {
+      if (section.getBoundingClientRect().top <= edge + 24) next = link;
+    }
+    // The last sections can share a scroll position when the page ends.
+    if (window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
+      const target = items.find(({link}) => link.hash === location.hash);
+      next = target && target.section.getBoundingClientRect().top >= edge - 1
+        ? target.link : items[items.length - 1].link;
+    }
+    if (next === current) return;
+    current?.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', 'location');
+    current = next;
+  }
+  const observer = new ResizeObserver(() => {
+    document.documentElement.style.setProperty('--bar-height', nav.offsetHeight + 'px');
+    update();
+  });
+  observer.observe(nav);
+  observer.observe(document.querySelector('main'));
+  window.addEventListener('scroll', update, {passive: true});
+  window.addEventListener('hashchange', update);
+  update();
+})();

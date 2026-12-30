@@ -1,0 +1,42 @@
+name: Sync Google Scholar citations
+on:
+  schedule:
+    - cron: '23 23 * * *' # 07:23 in Hong Kong
+  workflow_dispatch:
+
+concurrency: scholar-citations
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the public profile and validate all paper IDs
+        env:
+          TZ: Asia/Hong_Kong
+        run: |
+          curl --fail --silent --show-error --location --max-time 40 --retry 2 \
+            'https://scholar.google.com/citations?user=p4zxPP8AAAAJ&hl=en&pagesize=100' \
+            -o "$RUNNER_TEMP/scholar.html"
+          python3 scripts/update_citations.py "$RUNNER_TEMP/scholar.html" --only-changed
+      - name: Publish changed counts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git diff --quiet -- index.html; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- index.html
+            git commit -m 'Refresh Google Scholar citations'
+            git push origin HEAD:master
+          fi
+          # Bot pushes don't trigger a branch-based Pages build. Retry a missed build too.
+          deployed=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit')
+          if [[ "$deployed" != "$(git rev-parse HEAD)" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          fi
